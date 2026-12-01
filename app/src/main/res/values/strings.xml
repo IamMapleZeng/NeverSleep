@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Never Sleep</string>
+    <string name="xposed_description">Unlock the \"Never\" screen timeout option on HyperOS 4 OLED devices.</string>
+    <string name="subtitle">HyperOS 4 Screen Timeout Unlocker</string>
+    <string name="current_timeout_label">Current Screen Timeout</string>
+    <string name="timeout_never">Never (Always On)</string>
+    <string name="timeout_minute_single">%d minute</string>
+    <string name="timeout_minutes">%d minutes</string>
+    <string name="timeout_seconds">%d seconds</string>
+    <string name="usage_title">How to Enable</string>
+    <string name="usage_steps">1. Open LSPosed Manager and enable \"Never Sleep\".\n2. Ensure \"Settings\" (com.android.settings) is checked in scope.\n3. Force stop Settings (or reboot).\n4. Open Lock screen settings → Sleep → select \"Never\".</string>
+    <string name="btn_open_settings">Open Lock Screen Settings</string>
+    <string name="oled_tip">Tip: Keeping an OLED screen on static content for extended periods may cause burn-in.</string>
+    <string name="language_title">Language</string>
+    <string name="language_system">Follow System</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
+    <string name="language_desc">Switch Language</string>
+</resources>

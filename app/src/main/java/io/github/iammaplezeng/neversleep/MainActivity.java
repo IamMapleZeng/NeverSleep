@@ -1,5 +1,6 @@
 package io.github.iammaplezeng.neversleep;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ComponentName;
@@ -21,23 +22,52 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    private static final String PREFS_NAME = "never_sleep_prefs";
     private static final String KEY_LANG = "app_language";
     private static final String LANG_SYSTEM = "system";
     private static final String LANG_ZH = "zh";
     private static final String LANG_EN = "en";
 
+    private static final long[] DELAY_VALUES_MS = new long[]{
+            15_000L,
+            30_000L,
+            60_000L,
+            2 * 60_000L,
+            5 * 60_000L,
+            10 * 60_000L,
+            15 * 60_000L,
+            30 * 60_000L
+    };
+
     private TextView timeoutValueView;
+    private TextView idleDimDelayValueView;
+    private LinearLayout delayRow;
+    private boolean worldReadableAvailable = false;
+
+    @SuppressWarnings("deprecation")
+    @SuppressLint("WorldReadableFiles")
+    private SharedPreferences getModulePrefs(Context ctx) {
+        try {
+            SharedPreferences p = ctx.getSharedPreferences(
+                    NeverSleepHook.PREFS_NAME, Context.MODE_WORLD_READABLE);
+            worldReadableAvailable = true;
+            return p;
+        } catch (SecurityException ignored) {
+            worldReadableAvailable = false;
+            return ctx.getSharedPreferences(NeverSleepHook.PREFS_NAME, Context.MODE_PRIVATE);
+        }
+    }
 
     @Override
     protected void attachBaseContext(Context newBase) {
-        SharedPreferences prefs = newBase.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences prefs = getModulePrefs(newBase);
         String lang = prefs.getString(KEY_LANG, LANG_SYSTEM);
         if (LANG_ZH.equals(lang) || LANG_EN.equals(lang)) {
             Locale locale = LANG_ZH.equals(lang) ? Locale.SIMPLIFIED_CHINESE : Locale.ENGLISH;
@@ -53,6 +83,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        SharedPreferences prefs = getModulePrefs(this);
 
         FrameLayout outer = new FrameLayout(this);
         outer.setBackgroundColor(Color.parseColor("#0F1221"));
@@ -93,7 +125,7 @@ public class MainActivity extends Activity {
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.mipmap.ic_launcher);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(84), dp(84));
-        iconLp.bottomMargin = dp(16);
+        iconLp.bottomMargin = dp(14);
         root.addView(icon, iconLp);
 
         // Title
@@ -112,7 +144,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         subLp.topMargin = dp(4);
-        subLp.bottomMargin = dp(28);
+        subLp.bottomMargin = dp(24);
         root.addView(subtitle, subLp);
 
         // Current timeout card
@@ -134,8 +166,105 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardLp.bottomMargin = dp(16);
+        cardLp.bottomMargin = dp(14);
         root.addView(statusCard, cardLp);
+
+        // Anti-Burn-in Idle Dim settings card
+        LinearLayout dimCard = makeCard();
+
+        TextView dimTitle = new TextView(this);
+        dimTitle.setText(R.string.idle_dim_title);
+        dimTitle.setTextColor(Color.WHITE);
+        dimTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        dimTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        dimCard.addView(dimTitle);
+
+        TextView dimDesc = new TextView(this);
+        dimDesc.setText(R.string.idle_dim_desc);
+        dimDesc.setTextColor(Color.parseColor("#9BA6CC"));
+        dimDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        dimDesc.setLineSpacing(dp(2), 1.0f);
+        LinearLayout.LayoutParams dimDescLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dimDescLp.topMargin = dp(6);
+        dimDescLp.bottomMargin = dp(14);
+        dimCard.addView(dimDesc, dimDescLp);
+
+        // Toggle row
+        LinearLayout switchRow = new LinearLayout(this);
+        switchRow.setOrientation(LinearLayout.HORIZONTAL);
+        switchRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView switchLabel = new TextView(this);
+        switchLabel.setText(R.string.idle_dim_switch);
+        switchLabel.setTextColor(Color.parseColor("#E8EEFF"));
+        switchLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        LinearLayout.LayoutParams switchLabelLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        switchLabelLp.rightMargin = dp(12);
+        switchRow.addView(switchLabel, switchLabelLp);
+
+        boolean idleDimEnabled = readIdleDimEnabled(prefs);
+        Switch dimSwitch = new Switch(this);
+        dimSwitch.setChecked(idleDimEnabled);
+        dimSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            prefs.edit().putBoolean(NeverSleepHook.KEY_IDLE_DIM_ENABLED, isChecked).apply();
+            updateDelayRowEnabled(isChecked);
+            long currentDelay = readIdleDimDelay(prefs);
+            broadcastConfig(isChecked, currentDelay);
+        });
+        switchRow.addView(dimSwitch);
+        dimCard.addView(switchRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // Divider
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.parseColor("#2A3357"));
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        divLp.topMargin = dp(14);
+        divLp.bottomMargin = dp(14);
+        dimCard.addView(divider, divLp);
+
+        // Delay selector row
+        delayRow = new LinearLayout(this);
+        delayRow.setOrientation(LinearLayout.HORIZONTAL);
+        delayRow.setGravity(Gravity.CENTER_VERTICAL);
+        delayRow.setPadding(0, dp(4), 0, dp(4));
+        delayRow.setOnClickListener(v -> showIdleDelayDialog());
+
+        TextView delayLabel = new TextView(this);
+        delayLabel.setText(R.string.idle_dim_delay_label);
+        delayLabel.setTextColor(Color.parseColor("#E8EEFF"));
+        delayLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        delayRow.addView(delayLabel, new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        idleDimDelayValueView = new TextView(this);
+        idleDimDelayValueView.setTextColor(Color.parseColor("#FFCA57"));
+        idleDimDelayValueView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        idleDimDelayValueView.setTypeface(Typeface.DEFAULT_BOLD);
+        long savedDelay = readIdleDimDelay(prefs);
+        idleDimDelayValueView.setText(formatDuration(savedDelay) + "  ›");
+        delayRow.addView(idleDimDelayValueView);
+        dimCard.addView(delayRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        updateDelayRowEnabled(idleDimEnabled);
+
+        TextView scopeNote = new TextView(this);
+        scopeNote.setText(R.string.idle_dim_scope_note);
+        scopeNote.setTextColor(Color.parseColor("#7E89B0"));
+        scopeNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        noteLp.topMargin = dp(10);
+        dimCard.addView(scopeNote, noteLp);
+
+        LinearLayout.LayoutParams dimCardLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dimCardLp.bottomMargin = dp(14);
+        root.addView(dimCard, dimCardLp);
 
         // Usage card
         LinearLayout guideCard = makeCard();
@@ -158,7 +287,7 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams guideLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        guideLp.bottomMargin = dp(24);
+        guideLp.bottomMargin = dp(22);
         root.addView(guideCard, guideLp);
 
         // Action button
@@ -178,7 +307,7 @@ public class MainActivity extends Activity {
         openBtn.setOnClickListener(this::openLockScreenSettings);
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        btnLp.bottomMargin = dp(20);
+        btnLp.bottomMargin = dp(18);
         root.addView(openBtn, btnLp);
 
         // OLED tip
@@ -196,10 +325,72 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateTimeoutDisplay();
+        SharedPreferences prefs = getModulePrefs(this);
+        broadcastConfig(readIdleDimEnabled(prefs), readIdleDimDelay(prefs));
+    }
+
+    private boolean readIdleDimEnabled(SharedPreferences prefs) {
+        int sys = Settings.System.getInt(
+                getContentResolver(), NeverSleepHook.SYS_KEY_IDLE_DIM_ENABLED, -1);
+        if (sys != -1) {
+            return sys == 1;
+        }
+        return prefs.getBoolean(NeverSleepHook.KEY_IDLE_DIM_ENABLED, false);
+    }
+
+    private long readIdleDimDelay(SharedPreferences prefs) {
+        long sys = Settings.System.getLong(
+                getContentResolver(), NeverSleepHook.SYS_KEY_IDLE_DIM_DELAY_MS, -1L);
+        if (sys > 0L) {
+            return sys;
+        }
+        return prefs.getLong(
+                NeverSleepHook.KEY_IDLE_DIM_DELAY_MS, NeverSleepHook.DEFAULT_IDLE_DIM_DELAY_MS);
+    }
+
+    private void broadcastConfig(boolean enabled, long delayMs) {
+        Intent intent = new Intent(NeverSleepHook.ACTION_UPDATE_CONFIG);
+        intent.putExtra(NeverSleepHook.KEY_IDLE_DIM_ENABLED, enabled);
+        intent.putExtra(NeverSleepHook.KEY_IDLE_DIM_DELAY_MS, delayMs);
+        intent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
+        sendBroadcast(intent);
+    }
+
+    private void updateDelayRowEnabled(boolean enabled) {
+        if (delayRow != null) {
+            delayRow.setAlpha(enabled ? 1.0f : 0.45f);
+            delayRow.setEnabled(enabled);
+            delayRow.setClickable(enabled);
+        }
+    }
+
+    private void showIdleDelayDialog() {
+        SharedPreferences prefs = getModulePrefs(this);
+        long current = readIdleDimDelay(prefs);
+        CharSequence[] labels = new CharSequence[DELAY_VALUES_MS.length];
+        int checked = 4; // default 5 minutes
+        for (int i = 0; i < DELAY_VALUES_MS.length; i++) {
+            labels[i] = formatDuration(DELAY_VALUES_MS[i]);
+            if (DELAY_VALUES_MS[i] == current) {
+                checked = i;
+            }
+        }
+
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle(R.string.idle_dim_delay_title)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    long selected = DELAY_VALUES_MS[which];
+                    prefs.edit().putLong(NeverSleepHook.KEY_IDLE_DIM_DELAY_MS, selected).apply();
+                    idleDimDelayValueView.setText(formatDuration(selected) + "  ›");
+                    broadcastConfig(readIdleDimEnabled(prefs), selected);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void showLanguageDialog() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences prefs = getModulePrefs(this);
         String current = prefs.getString(KEY_LANG, LANG_SYSTEM);
         final String[] values = new String[]{LANG_SYSTEM, LANG_ZH, LANG_EN};
         final CharSequence[] labels = new CharSequence[]{
@@ -235,13 +426,18 @@ public class MainActivity extends Activity {
         long ms = Settings.System.getLong(getContentResolver(), Settings.System.SCREEN_OFF_TIMEOUT, 30000L);
         if (ms >= Integer.MAX_VALUE) {
             timeoutValueView.setText(R.string.timeout_never);
-        } else if (ms >= 60_000L) {
+        } else {
+            timeoutValueView.setText(formatDuration(ms));
+        }
+    }
+
+    private String formatDuration(long ms) {
+        if (ms >= 60_000L) {
             long mins = ms / 60_000L;
-            timeoutValueView.setText(getString(
-                    mins == 1 ? R.string.timeout_minute_single : R.string.timeout_minutes, mins));
+            return getString(mins == 1 ? R.string.timeout_minute_single : R.string.timeout_minutes, mins);
         } else {
             long secs = ms / 1000L;
-            timeoutValueView.setText(getString(R.string.timeout_seconds, secs));
+            return getString(R.string.timeout_seconds, secs);
         }
     }
 

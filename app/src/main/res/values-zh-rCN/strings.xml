@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Never Sleep</string>
-    <string name="xposed_description">为 HyperOS 4 解锁锁屏自动息屏中的「永不 (Never)」常亮选项。</string>
+    <string name="xposed_description">为 HyperOS 4 解锁锁屏自动息屏「永不 (Never)」选项，并支持无操作定时降至最低亮度防烧屏且不锁屏。</string>
     <string name="subtitle">HyperOS 4 永不息屏模块</string>
     <string name="current_timeout_label">当前自动息屏时间</string>
     <string name="timeout_never">永不息屏 (常亮)</string>
     <string name="timeout_minute_single">%d 分钟</string>
     <string name="timeout_minutes">%d 分钟</string>
     <string name="timeout_seconds">%d 秒</string>
+
+    <string name="idle_dim_title">防烧屏定时降亮度</string>
+    <string name="idle_dim_switch">超时降至最低亮度（不锁屏）</string>
+    <string name="idle_dim_desc">开启永不息屏后，到达设定无操作时间自动将屏幕降至最低亮度以防烧屏，且保持不锁屏；轻触屏幕即可恢复原亮度。</string>
+    <string name="idle_dim_delay_label">无操作等待时间</string>
+    <string name="idle_dim_delay_title">选择无操作等待时间</string>
+    <string name="idle_dim_scope_note">此功能需在 LSPosed 中勾选「系统框架 (android)」并重启手机一次生效。</string>
+    <string name="idle_dim_prefs_warning">请先在 LSPosed 中启用 Never Sleep，以便系统框架读取配置。</string>
+
     <string name="usage_title">启用步骤</string>
-    <string name="usage_steps">1. 在 LSPosed 中启用「Never Sleep」模块。\n2. 确认作用域已勾选「设置」(com.android.settings)。\n3. 强制停止「设置」应用（或重启手机）。\n4. 进入「锁屏设置 → 自动息屏 / Sleep」，即可选择「永不 / Never」。</string>
+    <string name="usage_steps">1. 在 LSPosed 中启用「Never Sleep」模块。\n2. 勾选「设置」(com.android.settings)；如需防烧屏降亮度，请同时勾选「系统框架」(android)。\n3. 强制停止「设置」应用（勾选系统框架后需重启手机一次）。\n4. 进入「锁屏设置 → 自动息屏 / Sleep」，即可选择「永不 / Never」。</string>
     <string name="btn_open_settings">打开锁屏设置</string>
-    <string name="oled_tip">提示：OLED 屏幕长时间显示静态画面可能存在烧屏风险，请合理使用。</string>
+    <string name="oled_tip">提示：建议开启上方「防烧屏定时降亮度」，兼顾屏幕常亮与 OLED 护屏。</string>
     <string name="language_title">语言设置</string>
     <string name="language_system">跟随系统</string>
     <string name="language_zh">简体中文</string>

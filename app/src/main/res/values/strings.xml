@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Never Sleep</string>
-    <string name="xposed_description">Unlock the \"Never\" screen timeout option on HyperOS 4 OLED devices.</string>
+    <string name="xposed_description">Unlock the \"Never\" screen timeout option on HyperOS 4 and optionally dim to minimum brightness when idle without locking.</string>
     <string name="subtitle">HyperOS 4 Screen Timeout Unlocker</string>
     <string name="current_timeout_label">Current Screen Timeout</string>
     <string name="timeout_never">Never (Always On)</string>
     <string name="timeout_minute_single">%d minute</string>
     <string name="timeout_minutes">%d minutes</string>
     <string name="timeout_seconds">%d seconds</string>
+
+    <string name="idle_dim_title">Anti-Burn-in Idle Dim</string>
+    <string name="idle_dim_switch">Dim to minimum brightness (no lock)</string>
+    <string name="idle_dim_desc">When set to Never, automatically lower brightness to minimum after inactivity without locking. Touch to restore.</string>
+    <string name="idle_dim_delay_label">Idle Delay</string>
+    <string name="idle_dim_delay_title">Select Idle Delay</string>
+    <string name="idle_dim_scope_note">Requires enabling "System Framework (android)" in LSPosed and rebooting once.</string>
+    <string name="idle_dim_prefs_warning">Enable Never Sleep in LSPosed so System Framework can read this setting.</string>
+
     <string name="usage_title">How to Enable</string>
-    <string name="usage_steps">1. Open LSPosed Manager and enable \"Never Sleep\".\n2. Ensure \"Settings\" (com.android.settings) is checked in scope.\n3. Force stop Settings (or reboot).\n4. Open Lock screen settings → Sleep → select \"Never\".</string>
+    <string name="usage_steps">1. Open LSPosed Manager and enable \"Never Sleep\".\n2. Check \"Settings\" (com.android.settings); also check \"System Framework\" (android) for Anti-Burn-in Idle Dim.\n3. Force stop Settings (or reboot once after checking System Framework).\n4. Open Lock screen settings → Sleep → select \"Never\".</string>
     <string name="btn_open_settings">Open Lock Screen Settings</string>
-    <string name="oled_tip">Tip: Keeping an OLED screen on static content for extended periods may cause burn-in.</string>
+    <string name="oled_tip">Tip: Enable Anti-Burn-in Idle Dim above to protect your OLED panel during long sessions.</string>
     <string name="language_title">Language</string>
     <string name="language_system">Follow System</string>
     <string name="language_zh">简体中文</string>
